@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f1cd48">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Chemistry Vocab Tank</title>
+<style>
+  :root {
+    --bg: #fbfaf5;
+    --card: #ffffff;
+    --ink: #272525;
+    --muted: #6c6860;
+    --accent: #272525;
+    --accent-strong: #171616;
+    --accent-light: #fff5c9;
+    --brand: #f1cd48;
+    --brand-soft: #fff8da;
+    --warm: #d8a900;
+    --correct-bg: #e2ead8;
+    --correct-border: #718553;
+    --correct-ink: #34452c;
+    --wrong-bg: #f3ded6;
+    --wrong-border: #b96550;
+    --wrong-ink: #713628;
+    --good: #705600;
+    --bad: #705600;
+    --border: #e7e1d2;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; min-height: 100svh; font-family: Georgia, 'Times New Roman', serif; background: var(--bg); color: var(--ink); overscroll-behavior-y: none; }
+  button, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible, select:focus-visible, .flashcard:focus-visible { outline: 3px solid var(--warm); outline-offset: 3px; }
+  header { position:relative; overflow:hidden; background:var(--brand); color:var(--ink); padding:calc(14px + env(safe-area-inset-top)) 20px 18px; text-align:center; border-bottom:1px solid rgba(39,37,37,.14); }
+  header::before, header::after { content:""; position:absolute; width:190px; height:190px; border:1px solid rgba(39,37,37,.08); border-radius:50%; pointer-events:none; }
+  header::before { left:-105px; top:-105px; }
+  header::after { right:-115px; bottom:-125px; }
+  .brand { position:relative; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:5px; z-index:1; }
+  .haus-logo { display:block; width:145px; height:auto; mix-blend-mode:normal; }
+  .brand-copy { padding-top:7px; border-top:1px solid rgba(39,37,37,.28); }
+  header h1 { margin:0 0 3px; font-size:23px; letter-spacing:.35px; }
+  header p { margin:0; font-size:12px; opacity:.78; font-family:Arial,sans-serif; letter-spacing:.15px; }
+
+  nav { display: flex; justify-content: center; gap: 8px; background: rgba(255,255,255,.96); border-bottom: 2px solid var(--border);
+        padding: 10px; flex-wrap: wrap; font-family: Arial, sans-serif; }
+  nav button { min-height:44px; border: 1px solid var(--border); background: var(--bg); padding: 8px 16px; border-radius: 20px;
+               cursor: pointer; font-size: 14px; font-weight: bold; color: var(--muted); }
+  nav button.active { background:var(--ink); color:white; border-color:var(--ink); box-shadow:0 3px 10px rgba(39,37,37,.16); }
+
+  main { max-width: 900px; margin: 0 auto; padding: 24px 20px 60px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .controls-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px;
+                  font-family: Arial, sans-serif; font-size: 14px; }
+  select, .pill-btn { min-height:44px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); background: white;
+                      font-family: Arial, sans-serif; font-size: 14px; cursor: pointer; }
+  .stat-chip { background:var(--brand-soft); color:var(--ink); border:1px solid #f0dfa0; padding:6px 12px; border-radius:14px;
+               font-weight: bold; font-size: 13px; }
+
+  #flash-wrap { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .flashcard { width: 100%; max-width: 540px; min-height: 270px; background: var(--card); border-radius: 16px;
+               box-shadow:0 12px 34px rgba(48,42,27,.09), 0 2px 6px rgba(48,42,27,.05); display:flex; flex-direction:column; align-items:center;
+               justify-content: center; padding: 30px; cursor: pointer; text-align: center;
+               border-top: 8px solid var(--accent); transition: transform 0.15s ease; user-select:none; -webkit-user-select:none; touch-action:pan-y; }
+  .flashcard:active { transform: scale(0.98); }
+  .flash-word-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .flash-word { font-size: 32px; font-weight: bold; letter-spacing: 1px; }
+  .speaker-btn {
+    background: var(--accent-light);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    font-size: 16px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.1s ease, background 0.15s ease;
+  }
+  @media (hover:hover) { .speaker-btn:hover { background: var(--accent); color: white; } .choice-btn:hover { background: var(--accent-light); } }
+  .speaker-btn:active { transform: scale(0.92); }
+  .speaker-btn.speaking { animation: pulse-speak 0.6s ease infinite; }
+  @keyframes pulse-speak { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+  .flash-pos { font-family: Arial, sans-serif; font-style: italic; color: var(--muted); margin-top: 6px; font-size: 14px; }
+  .flash-def { font-size: 18px; margin: 14px 0 6px; }
+  .flash-extra { font-family: Arial, sans-serif; font-size: 13px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+  .flash-hint { font-family: Arial, sans-serif; font-size: 12px; color: var(--muted); margin-top: 14px; }
+  .cat-tag { display: inline-block; font-family: Arial, sans-serif; font-size: 11px; font-weight: bold; color: white;
+             padding: 3px 10px; border-radius: 10px; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .flash-actions { display: flex; gap: 12px; font-family: Arial, sans-serif; flex-wrap: wrap; justify-content: center; }
+  .flash-actions button { min-height:48px; padding: 10px 20px; border-radius: 12px; border: none; font-weight: bold; cursor: pointer; font-size: 14px; }
+  .btn-know { background:var(--brand); color:var(--ink); box-shadow:inset 0 0 0 1px rgba(39,37,37,.12); }
+  .btn-review { background:var(--brand-soft); color:var(--ink); border:1px solid #e5ca65!important; }
+  .btn-nav { background:var(--ink); color:white; }
+
+  .quiz-card { background:var(--card); border:1px solid rgba(231,225,210,.85); border-radius:18px; padding:26px; box-shadow:0 10px 30px rgba(48,42,27,.07); }
+  .quiz-prompt { font-size: 19px; margin-bottom: 18px; line-height: 1.5; }
+  .quiz-prompt .blank { font-weight: bold; color: var(--accent); border-bottom: 2px solid var(--accent); padding: 0 4px; }
+  .choice-btn { position:relative; display:block; width:100%; text-align:left; padding:12px 50px 12px 16px; margin-bottom:10px; border-radius:10px;
+                border: 1px solid var(--border); background: white; cursor: pointer; font-family: Arial, sans-serif; font-size: 15px; }
+  .choice-btn.correct { background:var(--correct-bg); border:3px solid var(--correct-border); color:var(--correct-ink); font-weight:700; box-shadow:0 3px 12px rgba(73,91,51,.12); }
+  .choice-btn.wrong { background:var(--wrong-bg); border:3px solid var(--wrong-border); color:var(--wrong-ink); font-weight:600; box-shadow:0 3px 12px rgba(126,57,40,.1); }
+  .choice-btn.correct::after, .choice-btn.wrong::after { position:absolute; right:17px; top:50%; transform:translateY(-50%); font:800 20px/1 Arial,sans-serif; }
+  .choice-btn.correct::after { content:'✓'; color:var(--correct-border); }
+  .choice-btn.wrong::after { content:'×'; color:var(--wrong-border); }
+  .quiz-explain { font-family:Arial,sans-serif; font-size:14px; background:var(--brand-soft); border-left:4px solid var(--brand); padding:12px 16px;
+                  border-radius: 10px; margin-top: 14px; display: none; }
+  .quiz-passage { font-size:18px; line-height:1.65; margin:0 0 18px; }
+  .quiz-stem { display:block; margin-top:16px; font:700 14px/1.45 Arial,sans-serif; color:var(--ink); }
+  .quiz-next-row { display:flex; justify-content:flex-end; margin-top:16px; }
+  .quiz-next { display:none; min-height:48px; padding:11px 22px; border:0; border-radius:12px; background:var(--ink); color:white; font:700 15px Arial,sans-serif; cursor:pointer; }
+  .quiz-next.visible { display:inline-flex; align-items:center; gap:8px; }
+  .choice-meanings { display:grid; gap:8px; margin-top:8px; }
+  .choice-meaning { padding:8px 10px; background:rgba(255,255,255,.58); border-radius:8px; line-height:1.45; }
+  .answer-badge { display:inline-block; margin-left:6px; padding:2px 7px; border-radius:10px; background:var(--brand); font-size:11px; font-weight:700; }
+
+  footer { text-align: center; font-family: Arial, sans-serif; font-size: 12px; color: var(--muted); padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); }
+  .progress-bar-outer { width: 100%; height: 10px; background: var(--border); border-radius: 6px; overflow: hidden; margin-top: 8px; }
+  .progress-bar-inner { height:100%; background:linear-gradient(90deg, #d7ad16, var(--brand)); }
+  .mobile-tip { display:none; }
+  @media (max-width: 640px) {
+    header h1 { font-size:22px; }
+    header p { font-size:12px; }
+    .haus-logo { width:125px; }
+    nav { position:sticky; top:0; z-index:20; flex-wrap:nowrap; padding:8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left)); }
+    nav button { flex:1; padding:7px 6px; font-size:12px; }
+    main { padding:16px max(14px, env(safe-area-inset-right)) 36px max(14px, env(safe-area-inset-left)); }
+    .controls-row { align-items:stretch; }
+    .controls-row label { flex:1 1 100%; display:grid; gap:5px; }
+    select { width:100%; font-size:16px; }
+    .flashcard { min-height:310px; padding:24px 18px; border-radius:18px; }
+    .flash-word { font-size:clamp(27px, 9vw, 38px); overflow-wrap:anywhere; }
+    .flash-actions { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .flash-actions button { width:100%; padding:10px 8px; }
+    .quiz-card { padding:20px 16px; }
+    .choice-btn { min-height:52px; font-size:16px; }
+    .mobile-tip { display:inline; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none!important; transition:none!important; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <img class="haus-logo" src="data:image/png;base64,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" alt="HAUS Academy">
+    <div class="brand-copy">
+      <h1>Chemistry Vocab Tank</h1>
+      <p>IGCSE 0620 key definitions &middot; from your highlighted syllabus</p>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <button data-panel="flash" class="active">Flashcards</button>
+  <button data-panel="quiz">Sentence Completion</button>
+  <button data-panel="progress">My Progress</button>
+</nav>
+
+<main>
+
+  <section id="panel-flash" class="panel active">
+    <div class="controls-row">
+      <label>Category: <select id="flash-cat"></select></label>
+      <button class="pill-btn" id="flash-shuffle">Shuffle Deck</button>
+      <span class="stat-chip" id="flash-counter">1 / 65</span>
+    </div>
+    <div id="flash-wrap">
+      <div class="flashcard" id="flashcard" role="button" tabindex="0" aria-live="polite" aria-label="Vocabulary flashcard. Tap to reveal the definition."></div>
+      <div class="flash-actions">
+        <button class="btn-nav" id="flash-prev">&larr; Prev</button>
+        <button class="btn-review" id="flash-review">Still Learning</button>
+        <button class="btn-know" id="flash-know">I Know This</button>
+        <button class="btn-nav" id="flash-next">Next &rarr;</button>
+      </div>
+      <div class="flash-hint">Tap the card to reveal the answer. <span class="mobile-tip">Swipe left or right to move.</span></div>
+    </div>
+  </section>
+
+  <section id="panel-quiz" class="panel">
+    <div class="controls-row">
+      <label>Category: <select id="quiz-cat"></select></label>
+      <span class="stat-chip" id="quiz-score">Score: 0 / 0</span>
+      <button class="pill-btn" id="quiz-restart">Restart</button>
+    </div>
+    <p style="font-family:Arial, sans-serif; font-size:13px; color:var(--muted); margin-top:-8px;">
+      Chemistry definitions practice: choose the term that best completes each sentence.
+    </p>
+    <div class="quiz-card">
+      <div class="quiz-prompt" id="quiz-prompt"></div>
+      <div id="quiz-choices"></div>
+      <div class="quiz-explain" id="quiz-explain" role="status" aria-live="polite"></div>
+      <div class="quiz-next-row"><button class="quiz-next" id="quiz-next" type="button">Next question <span aria-hidden="true">&rarr;</span></button></div>
+    </div>
+  </section>
+
+  <section id="panel-progress" class="panel">
+    <div class="quiz-card">
+      <h2 style="margin-top:0;">Flashcard Progress</h2>
+      <p id="progress-known-text" style="font-family:Arial, sans-serif;"></p>
+      <div class="progress-bar-outer"><div class="progress-bar-inner" id="progress-bar" style="width:0%"></div></div>
+      <h2>Quiz History</h2>
+      <p id="progress-quiz-text" style="font-family:Arial, sans-serif;"></p>
+      <button class="pill-btn" id="progress-reset">Reset All Progress</button>
+    </div>
+  </section>
+
+</main>
+
+<footer>HAUS Chemistry learning tool &middot; IGCSE 0620 definitions &middot; Progress stays on this device</footer>
+
+<script id="vocab-data" type="application/json">{
+ "words": [
+  {
+   "id": 0,
+   "word": "DIFFUSION",
+   "pos": "n",
+   "def": "the net movement of particles from a region of high concentration to a region of lower concentration",
+   "syn": "spreading",
+   "ant": "—",
+   "ex": "The smell of perfume spreads across a room by diffusion.",
+   "cloze": "_____ is the net movement of particles from a region of high concentration to a region of lower concentration.",
+   "cat": "t1_states",
+   "tier": "high"
+  },
+  {
+   "id": 1,
+   "word": "ELEMENT",
+   "pos": "n",
+   "def": "a substance made up of only one type of atom, which cannot be broken down into anything simpler",
+   "syn": "—",
+   "ant": "compound",
+   "ex": "Oxygen is an element because it contains only oxygen atoms.",
+   "cloze": "An _____ is a substance made of only one type of atom that cannot be broken down into anything simpler.",
+   "cat": "t2_atoms",
+   "tier": "high"
+  },
+  {
+   "id": 2,
+   "word": "COMPOUND",
+   "pos": "n",
+   "def": "a substance made up of two or more elements chemically bonded together",
+   "syn": "—",
+   "ant": "mixture",
+   "ex": "Water is a compound of hydrogen and oxygen.",
+   "cloze": "A _____ is two or more elements chemically bonded together.",
+   "cat": "t2_atoms",
+   "tier": "high"
+  },
+  {
+   "id": 3,
+   "word": "MIXTURE",
+   "pos": "n",
+   "def": "two or more substances (elements or compounds) that are together but not chemically bonded",
+   "syn": "—",
+   "ant": "compound",
+   "ex": "Air is a mixture of several gases that are not chemically joined.",
+   "cloze": "A _____ contains two or more substances that are not chemically bonded together.",
+   "cat": "t2_atoms",
+   "tier": "high"
+  },
+  {
+   "id": 4,
+   "word": "ATOMIC NUMBER",
+   "pos": "n",
+   "def": "the number of protons in the nucleus of an atom",
+   "syn": "proton number",
+   "ant": "—",
+   "ex": "The atomic number of carbon is 6 because it has six protons.",
+   "cloze": "The _____ is the number of protons in the nucleus of an atom.",
+   "cat": "t2_atoms",
+   "tier": "high"
+  },
+  {
+   "id": 5,
+   "word": "MASS NUMBER",
+   "pos": "n",
+   "def": "the total number of protons and neutrons in the nucleus of an atom",
+   "syn": "nucleon number",
+   "ant": "—",
+   "ex": "An atom with 6 protons and 6 neutrons has a mass number of 12.",
+   "cloze": "The _____ is the total number of protons and neutrons in the nucleus of an atom.",
+   "cat": "t2_atoms",
+   "tier": "high"
+  },
+  {
+   "id": 6,
+   "word": "ISOTOPES",
+   "pos": "n",
+   "def": "different atoms of the same element with the same number of protons but different numbers of neutrons",
+   "syn": "—",
+   "ant": "—",
+   "ex": "Chlorine-35 and chlorine-37 are isotopes of chlorine.",
+   "cloze": "_____ are atoms of the same element with the same protons but different numbers of neutrons.",
+   "cat": "t2_atoms",
+   "tier": "high"
+  },
+  {
+   "id": 7,
+   "word": "SAME CHEMICAL PROPERTIES",
+   "pos": "n",
+   "def": "isotopes of the same element have the same chemical properties because they have the same number of electrons and the same electronic configuration",
+   "syn": "—",
+   "ant": "—",
+   "ex": "Both isotopes of chlorine react in exactly the same way.",
+   "cloze": "Because isotopes have identical electronic configurations, they have the _____.",
+   "cat": "t2_atoms",
+   "tier": "high"
+  },
+  {
+   "id": 8,
+   "word": "CATION",
+   "pos": "n",
+   "def": "a positively charged ion, formed when an atom loses one or more electrons",
+   "syn": "positive ion",
+   "ant": "anion",
+   "ex": "A sodium atom loses one electron to form a cation, Na+.",
+   "cloze": "A _____ is a positive ion formed when an atom loses electrons.",
+   "cat": "t2_atoms",
+   "tier": "high"
+  },
+  {
+   "id": 9,
+   "word": "ANION",
+   "pos": "n",
+   "def": "a negatively charged ion, formed when an atom gains one or more electrons",
+   "syn": "negative ion",
+   "ant": "cation",
+   "ex": "A chlorine atom gains one electron to form an anion, Cl-.",
+   "cloze": "An _____ is a negative ion formed when an atom gains electrons.",
+   "cat": "t2_atoms",
+   "tier": "high"
+  },
+  {
+   "id": 10,
+   "word": "IONIC BOND",
+   "pos": "n",
+   "def": "a strong attraction force between oppositely charged ions",
+   "syn": "—",
+   "ant": "—",
+   "ex": "In sodium chloride, an ionic bond holds Na+ and Cl- together.",
+   "cloze": "An _____ is a strong attraction force between oppositely charged ions.",
+   "cat": "t2_atoms",
+   "tier": "high"
+  },
+  {
+   "id": 11,
+   "word": "IONIC LATTICE",
+   "pos": "n",
+   "def": "a regular arrangement of alternating positive and negative ions",
+   "syn": "giant ionic structure",
+   "ant": "—",
+   "ex": "Sodium chloride forms a giant ionic lattice of Na+ and Cl- ions.",
+   "cloze": "A giant _____ is a regular arrangement of alternating positive and negative ions.",
+   "cat": "t2_atoms",
+   "tier": "high"
+  },
+  {
+   "id": 12,
+   "word": "METALLIC BONDING",
+   "pos": "n",
+   "def": "the electrostatic attraction between the positive ions in a giant metallic lattice and a 'sea' of delocalised electrons",
+   "syn": "—",
+   "ant": "—",
+   "ex": "Metallic bonding explains why metals conduct electricity and are malleable.",
+   "cloze": "_____ is the attraction between positive metal ions and a sea of delocalised electrons.",
+   "cat": "t2_atoms",
+   "tier": "high"
+  },
+  {
+   "id": 13,
+   "word": "MOLECULAR FORMULA",
+   "pos": "n",
+   "def": "the number and type of different atoms in one molecule",
+   "syn": "—",
+   "ant": "empirical formula",
+   "ex": "The molecular formula of glucose is C6H12O6.",
+   "cloze": "The _____ gives the number and type of different atoms in one molecule.",
+   "cat": "t3_stoich",
+   "tier": "high"
+  },
+  {
+   "id": 14,
+   "word": "EMPIRICAL FORMULA",
+   "pos": "n",
+   "def": "the simplest whole number ratio of the different atoms or ions in a compound",
+   "syn": "—",
+   "ant": "molecular formula",
+   "ex": "The empirical formula of glucose (C6H12O6) is CH2O.",
+   "cloze": "The _____ is the simplest whole number ratio of the atoms or ions in a compound.",
+   "cat": "t3_stoich",
+   "tier": "high"
+  },
+  {
+   "id": 15,
+   "word": "RELATIVE ATOMIC MASS",
+   "pos": "n",
+   "def": "the average mass of the isotopes of an element compared to 1/12th of the mass of an atom of carbon-12",
+   "syn": "Ar",
+   "ant": "—",
+   "ex": "The relative atomic mass of chlorine is 35.5 because of its two isotopes.",
+   "cloze": "The _____ (Ar) is the average mass of an element's isotopes compared to 1/12th of a carbon-12 atom.",
+   "cat": "t3_stoich",
+   "tier": "high"
+  },
+  {
+   "id": 16,
+   "word": "RELATIVE MOLECULAR MASS",
+   "pos": "n",
+   "def": "the sum of the relative atomic masses of the atoms in a molecule",
+   "syn": "Mr",
+   "ant": "—",
+   "ex": "The relative molecular mass of water (H2O) is 18.",
+   "cloze": "The _____ (Mr) is the sum of the relative atomic masses of the atoms in a molecule.",
+   "cat": "t3_stoich",
+   "tier": "high"
+  },
+  {
+   "id": 17,
+   "word": "MOLE",
+   "pos": "n",
+   "def": "the mass in grams of a substance that contains 6.02 x 10^23 particles of that substance",
+   "syn": "mol",
+   "ant": "—",
+   "ex": "One mole of carbon-12 has a mass of 12 grams.",
+   "cloze": "One _____ is the mass in grams of a substance that contains 6.02 x 10^23 particles.",
+   "cat": "t3_stoich",
+   "tier": "high"
+  },
+  {
+   "id": 18,
+   "word": "AVOGADRO CONSTANT",
+   "pos": "n",
+   "def": "the number of particles in one mole of a substance, equal to 6.02 x 10^23",
+   "syn": "—",
+   "ant": "—",
+   "ex": "One mole of any substance contains the Avogadro constant of particles.",
+   "cloze": "The _____ is the number of particles in one mole, 6.02 x 10^23.",
+   "cat": "t3_stoich",
+   "tier": "high"
+  },
+  {
+   "id": 19,
+   "word": "ELECTROLYSIS",
+   "pos": "n",
+   "def": "the decomposition of an ionic compound, when molten or in aqueous solution, by the passage of an electric current",
+   "syn": "—",
+   "ant": "—",
+   "ex": "Electrolysis of molten lead bromide produces lead and bromine.",
+   "cloze": "_____ is the breakdown of an ionic compound, when molten or in solution, by an electric current.",
+   "cat": "t4_electro",
+   "tier": "high"
+  },
+  {
+   "id": 20,
+   "word": "ENTHALPY CHANGE",
+   "pos": "n",
+   "def": "the transfer of thermal energy during a reaction; ΔH is negative for exothermic and positive for endothermic reactions",
+   "syn": "ΔH",
+   "ant": "—",
+   "ex": "The enthalpy change of a combustion reaction is negative because it is exothermic.",
+   "cloze": "The _____ (ΔH) is the thermal energy transferred in a reaction — negative for exothermic, positive for endothermic.",
+   "cat": "t5_energetics",
+   "tier": "high"
+  },
+  {
+   "id": 21,
+   "word": "ACTIVATION ENERGY",
+   "pos": "n",
+   "def": "the minimum energy that colliding particles must have in order to react",
+   "syn": "Ea",
+   "ant": "—",
+   "ex": "A catalyst speeds up a reaction by lowering the activation energy.",
+   "cloze": "The _____ (Ea) is the minimum energy that colliding particles must have to react.",
+   "cat": "t5_energetics",
+   "tier": "high"
+  },
+  {
+   "id": 22,
+   "word": "CATALYST",
+   "pos": "n",
+   "def": "a substance that increases the rate of a reaction, is unchanged at the end of the reaction, and works by lowering the activation energy",
+   "syn": "—",
+   "ant": "inhibitor",
+   "ex": "Enzymes are biological catalysts that speed up reactions in living cells.",
+   "cloze": "A _____ increases the rate of a reaction, is left unchanged at the end, and works by lowering the activation energy.",
+   "cat": "t6_reactions",
+   "tier": "high"
+  },
+  {
+   "id": 23,
+   "word": "EQUILIBRIUM",
+   "pos": "n",
+   "def": "in a closed system, when the forward and reverse reactions occur at the same rate and the concentrations of reactants and products remain constant",
+   "syn": "—",
+   "ant": "—",
+   "ex": "A sealed reversible reaction reaches equilibrium when the forward and reverse rates are equal.",
+   "cloze": "A reversible reaction is at _____ when the forward and reverse reactions occur at the same rate and concentrations remain constant.",
+   "cat": "t6_reactions",
+   "tier": "high"
+  },
+  {
+   "id": 24,
+   "word": "REDOX REACTION",
+   "pos": "n",
+   "def": "a reaction in which oxidation and reduction take place at the same time",
+   "syn": "—",
+   "ant": "—",
+   "ex": "The displacement of copper by zinc is a redox reaction.",
+   "cloze": "A _____ is one in which oxidation and reduction happen at the same time.",
+   "cat": "t6_reactions",
+   "tier": "high"
+  },
+  {
+   "id": 25,
+   "word": "OXIDATION",
+   "pos": "n",
+   "def": "the loss of electrons by a substance (or the gain of oxygen); the oxidation number increases",
+   "syn": "—",
+   "ant": "reduction",
+   "ex": "When a metal atom loses electrons to form a positive ion, it is oxidised.",
+   "cloze": "_____ is the loss of electrons by a substance — its oxidation number increases.",
+   "cat": "t6_reactions",
+   "tier": "high"
+  },
+  {
+   "id": 26,
+   "word": "REDUCTION",
+   "pos": "n",
+   "def": "the gain of electrons by a substance (or the loss of oxygen); the oxidation number decreases",
+   "syn": "—",
+   "ant": "oxidation",
+   "ex": "When an ion gains electrons to form a neutral atom, it is reduced.",
+   "cloze": "_____ is the gain of electrons by a substance — its oxidation number decreases.",
+   "cat": "t6_reactions",
+   "tier": "high"
+  },
+  {
+   "id": 27,
+   "word": "OXIDISING AGENT",
+   "pos": "n",
+   "def": "a substance that oxidises another substance and is itself reduced",
+   "syn": "—",
+   "ant": "reducing agent",
+   "ex": "Acidified potassium manganate(VII) is a common oxidising agent.",
+   "cloze": "An _____ oxidises another substance and is itself reduced.",
+   "cat": "t6_reactions",
+   "tier": "high"
+  },
+  {
+   "id": 28,
+   "word": "REDUCING AGENT",
+   "pos": "n",
+   "def": "a substance that reduces another substance and is itself oxidised",
+   "syn": "—",
+   "ant": "oxidising agent",
+   "ex": "Aqueous potassium iodide can act as a reducing agent.",
+   "cloze": "A _____ reduces another substance and is itself oxidised.",
+   "cat": "t6_reactions",
+   "tier": "high"
+  },
+  {
+   "id": 29,
+   "word": "ACID",
+   "pos": "n",
+   "def": "a proton (H⁺) donor",
+   "syn": "—",
+   "ant": "base",
+   "ex": "Hydrochloric acid donates H⁺ ions: HCl → H⁺ + Cl⁻.",
+   "cloze": "An _____ is a proton (H⁺) donor.",
+   "cat": "t7_acids",
+   "tier": "high"
+  },
+  {
+   "id": 30,
+   "word": "BASE",
+   "pos": "n",
+   "def": "a proton (H⁺) acceptor",
+   "syn": "—",
+   "ant": "acid",
+   "ex": "A base accepts H⁺ ions: OH⁻ + H⁺ → H₂O.",
+   "cloze": "A _____ is a proton (H⁺) acceptor.",
+   "cat": "t7_acids",
+   "tier": "high"
+  },
+  {
+   "id": 31,
+   "word": "NEUTRALISATION",
+   "pos": "n",
+   "def": "the reaction between an acid and a base/alkali to form a salt and water",
+   "syn": "—",
+   "ant": "—",
+   "ex": "H⁺(aq) + OH⁻(aq) → H₂O(l);  e.g. HCl + NaOH → NaCl + H₂O.",
+   "cloze": "_____ is the reaction between an acid and an alkali to form a salt and water.",
+   "cat": "t7_acids",
+   "tier": "high"
+  },
+  {
+   "id": 32,
+   "word": "STRONG ACID",
+   "pos": "n",
+   "def": "an acid that is completely dissociated (ionised) in aqueous solution",
+   "syn": "—",
+   "ant": "weak acid",
+   "ex": "HCl(aq) → H⁺(aq) + Cl⁻(aq) — hydrochloric acid is fully dissociated.",
+   "cloze": "A _____ is completely dissociated (ionised) in aqueous solution.",
+   "cat": "t7_acids",
+   "tier": "high"
+  },
+  {
+   "id": 33,
+   "word": "WEAK ACID",
+   "pos": "n",
+   "def": "an acid that is partially dissociated (ionised) into protons (H⁺) in aqueous solution",
+   "syn": "—",
+   "ant": "strong acid",
+   "ex": "CH₃COOH(aq) ⇌ H⁺(aq) + CH₃COO⁻(aq) — ethanoic acid is only partially dissociated.",
+   "cloze": "A _____ is only partially dissociated into H⁺ ions in aqueous solution.",
+   "cat": "t7_acids",
+   "tier": "high"
+  },
+  {
+   "id": 34,
+   "word": "HYDRATED",
+   "pos": "adj",
+   "def": "describing a substance that is chemically combined with water",
+   "syn": "—",
+   "ant": "anhydrous",
+   "ex": "Hydrated copper(II) sulfate is blue and has the formula CuSO4.5H2O.",
+   "cloze": "A _____ substance is chemically combined with water.",
+   "cat": "t7_acids",
+   "tier": "high"
+  },
+  {
+   "id": 35,
+   "word": "ANHYDROUS",
+   "pos": "adj",
+   "def": "describing a substance that contains no water",
+   "syn": "—",
+   "ant": "hydrated",
+   "ex": "Anhydrous copper(II) sulfate is white and turns blue when water is added.",
+   "cloze": "An _____ substance contains no water.",
+   "cat": "t7_acids",
+   "tier": "high"
+  },
+  {
+   "id": 36,
+   "word": "WATER OF CRYSTALLISATION",
+   "pos": "n",
+   "def": "the water molecules present in hydrated crystals, such as CuSO4.5H2O",
+   "syn": "—",
+   "ant": "—",
+   "ex": "The five H2O in CuSO4.5H2O are its water of crystallisation.",
+   "cloze": "The _____ is the water molecules present in hydrated crystals such as CuSO4.5H2O.",
+   "cat": "t7_acids",
+   "tier": "high"
+  },
+  {
+   "id": 37,
+   "word": "NOBLE GASES",
+   "pos": "n",
+   "def": "the unreactive, monatomic gases in Group VIII (0) of the periodic table",
+   "syn": "Group VIII",
+   "ant": "—",
+   "ex": "Helium and argon are noble gases and are very unreactive.",
+   "cloze": "The _____ are the unreactive, monatomic gases in Group VIII.",
+   "cat": "t8_periodic",
+   "tier": "high"
+  },
+  {
+   "id": 38,
+   "word": "ALLOY",
+   "pos": "n",
+   "def": "a mixture of a metal with one or more other elements",
+   "syn": "—",
+   "ant": "pure metal",
+   "ex": "Brass is an alloy of copper and zinc; stainless steel is iron with chromium and nickel.",
+   "cloze": "An _____ is a mixture of a metal with one or more other elements.",
+   "cat": "t9_metals",
+   "tier": "high"
+  },
+  {
+   "id": 39,
+   "word": "REACTIVITY SERIES",
+   "pos": "n",
+   "def": "a list of metals arranged in order of their reactivity (tendency to form positive ions), from most to least reactive",
+   "syn": "—",
+   "ant": "—",
+   "ex": "In the reactivity series, potassium is the most reactive and gold the least.",
+   "cloze": "The _____ lists metals in order of their reactivity, from most to least reactive.",
+   "cat": "t9_metals",
+   "tier": "high"
+  },
+  {
+   "id": 40,
+   "word": "GALVANISING",
+   "pos": "n",
+   "def": "coating iron or steel with zinc, which protects by a barrier method and by sacrificial protection",
+   "syn": "—",
+   "ant": "—",
+   "ex": "Galvanising a steel roof with zinc stops it from rusting.",
+   "cloze": "_____ is coating iron or steel with zinc for barrier and sacrificial protection.",
+   "cat": "t9_metals",
+   "tier": "high"
+  },
+  {
+   "id": 41,
+   "word": "RUSTING",
+   "pos": "n",
+   "def": "the corrosion of iron or steel to form hydrated iron(III) oxide; it needs both water and oxygen",
+   "syn": "corrosion",
+   "ant": "—",
+   "ex": "Iron left in damp air rusts, forming hydrated iron(III) oxide.",
+   "cloze": "_____ is the corrosion of iron to form hydrated iron(III) oxide, needing both water and oxygen.",
+   "cat": "t9_metals",
+   "tier": "high"
+  },
+  {
+   "id": 42,
+   "word": "SACRIFICIAL PROTECTION",
+   "pos": "n",
+   "def": "protecting iron by attaching a more reactive metal (e.g. zinc) that corrodes and loses electrons instead of the iron",
+   "syn": "—",
+   "ant": "—",
+   "ex": "Blocks of zinc on a ship's steel hull give sacrificial protection.",
+   "cloze": "In _____, a more reactive metal such as zinc corrodes instead of the iron it protects.",
+   "cat": "t9_metals",
+   "tier": "high"
+  },
+  {
+   "id": 43,
+   "word": "FUNCTIONAL GROUP",
+   "pos": "n",
+   "def": "an atom or group of atoms that determine the chemical properties of a homologous series",
+   "syn": "—",
+   "ant": "—",
+   "ex": "The –OH functional group makes all alcohols react in a similar way.",
+   "cloze": "A _____ is an atom or group of atoms that determines the chemical properties of a homologous series.",
+   "cat": "t11_organic",
+   "tier": "high"
+  },
+  {
+   "id": 44,
+   "word": "STRUCTURAL ISOMERS",
+   "pos": "n",
+   "def": "compounds with the same molecular formula but different structural formulae",
+   "syn": "—",
+   "ant": "—",
+   "ex": "Butane and methylpropane are structural isomers of C4H10.",
+   "cloze": "_____ have the same molecular formula but different structural formulae.",
+   "cat": "t11_organic",
+   "tier": "high"
+  },
+  {
+   "id": 45,
+   "word": "HOMOLOGOUS SERIES",
+   "pos": "n",
+   "def": "a family of similar compounds with the same general formula and the same functional group",
+   "syn": "—",
+   "ant": "—",
+   "ex": "The alkanes are a homologous series with the general formula CnH2n+2.",
+   "cloze": "A _____ is a family of compounds with the same general formula and functional group.",
+   "cat": "t11_organic",
+   "tier": "high"
+  },
+  {
+   "id": 46,
+   "word": "SATURATED COMPOUND",
+   "pos": "n",
+   "def": "a compound whose molecules have only single carbon–carbon bonds",
+   "syn": "—",
+   "ant": "unsaturated compound",
+   "ex": "Alkanes are saturated compounds — all their carbon–carbon bonds are single.",
+   "cloze": "A _____ has molecules with only single carbon–carbon bonds.",
+   "cat": "t11_organic",
+   "tier": "high"
+  },
+  {
+   "id": 47,
+   "word": "UNSATURATED COMPOUND",
+   "pos": "n",
+   "def": "a compound whose molecules have one or more carbon–carbon bonds that are not single (C=C double bonds)",
+   "syn": "—",
+   "ant": "saturated compound",
+   "ex": "Alkenes are unsaturated compounds because they contain a C=C double bond.",
+   "cloze": "An _____ has one or more carbon–carbon bonds that are not single.",
+   "cat": "t11_organic",
+   "tier": "high"
+  },
+  {
+   "id": 48,
+   "word": "HYDROCARBON",
+   "pos": "n",
+   "def": "a compound that contains hydrogen and carbon only",
+   "syn": "—",
+   "ant": "—",
+   "ex": "Methane (CH4) is the simplest hydrocarbon; petroleum is a mixture of hydrocarbons.",
+   "cloze": "A _____ is a compound that contains hydrogen and carbon only.",
+   "cat": "t11_organic",
+   "tier": "high"
+  },
+  {
+   "id": 49,
+   "word": "CRACKING",
+   "pos": "n",
+   "def": "the breaking down of large alkane molecules into smaller alkanes and alkenes, using high temperature and a catalyst",
+   "syn": "—",
+   "ant": "—",
+   "ex": "Cracking long-chain alkanes makes petrol and ethene (for polymers).",
+   "cloze": "_____ breaks large alkane molecules into smaller alkanes and alkenes using heat and a catalyst.",
+   "cat": "t11_organic",
+   "tier": "high"
+  },
+  {
+   "id": 50,
+   "word": "ALKANE",
+   "pos": "n",
+   "def": "a saturated hydrocarbon containing only single carbon–carbon bonds; general formula CnH2n+2",
+   "syn": "—",
+   "ant": "alkene",
+   "ex": "Methane (CH4) and ethane (C2H6) are alkanes.",
+   "cloze": "An _____ is a saturated hydrocarbon with only single C–C bonds (CnH2n+2).",
+   "cat": "t11_organic",
+   "tier": "high"
+  },
+  {
+   "id": 51,
+   "word": "ALKENE",
+   "pos": "n",
+   "def": "an unsaturated hydrocarbon containing a carbon–carbon double bond; general formula CnH2n",
+   "syn": "—",
+   "ant": "alkane",
+   "ex": "Ethene (C2H4) is the simplest alkene.",
+   "cloze": "An _____ is an unsaturated hydrocarbon with a C=C double bond (CnH2n).",
+   "cat": "t11_organic",
+   "tier": "high"
+  },
+  {
+   "id": 52,
+   "word": "ADDITION REACTION",
+   "pos": "n",
+   "def": "a reaction in which only one product is formed, e.g. a molecule adding across the C=C double bond of an alkene",
+   "syn": "—",
+   "ant": "substitution reaction",
+   "ex": "Ethene + bromine → dibromoethane is an addition reaction.",
+   "cloze": "In an _____, only one product is formed (e.g. across a C=C double bond).",
+   "cat": "t11_organic",
+   "tier": "high"
+  },
+  {
+   "id": 53,
+   "word": "SUBSTITUTION REACTION",
+   "pos": "n",
+   "def": "a photochemical reaction of alkanes with chlorine in ultraviolet light, giving monosubstitution",
+   "syn": "—",
+   "ant": "addition reaction",
+   "ex": "Methane reacts with chlorine in UV light in a substitution reaction to form chloromethane.",
+   "cloze": "The reaction of alkanes with chlorine in UV light is a _____, giving monosubstitution.",
+   "cat": "t11_organic",
+   "tier": "high"
+  },
+  {
+   "id": 54,
+   "word": "FERMENTATION",
+   "pos": "n",
+   "def": "the breakdown of glucose by yeast to produce ethanol and carbon dioxide, at 25–35 °C in the absence of oxygen",
+   "syn": "—",
+   "ant": "—",
+   "ex": "Ethanol is made by the fermentation of sugars using yeast.",
+   "cloze": "_____ is the breakdown of glucose by yeast to make ethanol and carbon dioxide.",
+   "cat": "t11_organic",
+   "tier": "high"
+  },
+  {
+   "id": 55,
+   "word": "POLYMER",
+   "pos": "n",
+   "def": "a large molecule built up from many small molecules called monomers",
+   "syn": "macromolecule",
+   "ant": "monomer",
+   "ex": "Poly(ethene) is a polymer made from many ethene monomers.",
+   "cloze": "A _____ is a large molecule built up from many small molecules called monomers.",
+   "cat": "t11_organic",
+   "tier": "high"
+  },
+  {
+   "id": 56,
+   "word": "MONOMER",
+   "pos": "n",
+   "def": "a small molecule that joins with many others to form a polymer",
+   "syn": "—",
+   "ant": "polymer",
+   "ex": "Ethene is the monomer used to make poly(ethene).",
+   "cloze": "A _____ is a small molecule that joins with many others to form a polymer.",
+   "cat": "t11_organic",
+   "tier": "high"
+  },
+  {
+   "id": 57,
+   "word": "ADDITION POLYMERISATION",
+   "pos": "n",
+   "def": "the joining of many unsaturated monomers (alkenes) to form a polymer as the only product",
+   "syn": "—",
+   "ant": "condensation polymerisation",
+   "ex": "Poly(ethene) is made by addition polymerisation of ethene.",
+   "cloze": "In _____, many alkene monomers join to form a polymer as the only product.",
+   "cat": "t11_organic",
+   "tier": "high"
+  },
+  {
+   "id": 58,
+   "word": "CONDENSATION POLYMERISATION",
+   "pos": "n",
+   "def": "the joining of monomers to form a polymer while eliminating a small molecule (e.g. water) each time",
+   "syn": "—",
+   "ant": "addition polymerisation",
+   "ex": "Nylon and polyesters are made by condensation polymerisation.",
+   "cloze": "In _____, monomers join to form a polymer and a small molecule such as water is eliminated.",
+   "cat": "t11_organic",
+   "tier": "high"
+  },
+  {
+   "id": 59,
+   "word": "SOLVENT",
+   "pos": "n",
+   "def": "a substance that dissolves a solute to form a solution",
+   "syn": "—",
+   "ant": "solute",
+   "ex": "Water is the solvent when salt dissolves in it.",
+   "cloze": "A _____ is a substance that dissolves a solute.",
+   "cat": "t12_experimental",
+   "tier": "high"
+  },
+  {
+   "id": 60,
+   "word": "SOLUTE",
+   "pos": "n",
+   "def": "a substance that is dissolved in a solvent",
+   "syn": "—",
+   "ant": "solvent",
+   "ex": "Salt is the solute when it dissolves in water.",
+   "cloze": "A _____ is a substance that is dissolved in a solvent.",
+   "cat": "t12_experimental",
+   "tier": "high"
+  },
+  {
+   "id": 61,
+   "word": "SOLUTION",
+   "pos": "n",
+   "def": "a mixture of one or more solutes dissolved in a solvent",
+   "syn": "—",
+   "ant": "—",
+   "ex": "Salt water is a solution of salt dissolved in water.",
+   "cloze": "A _____ is a mixture of one or more solutes dissolved in a solvent.",
+   "cat": "t12_experimental",
+   "tier": "high"
+  },
+  {
+   "id": 62,
+   "word": "SATURATED SOLUTION",
+   "pos": "n",
+   "def": "a solution containing the maximum concentration of a solute dissolved in the solvent at a specified temperature",
+   "syn": "—",
+   "ant": "—",
+   "ex": "No more sugar will dissolve in a saturated sugar solution.",
+   "cloze": "A _____ contains the maximum concentration of solute dissolved at a specified temperature.",
+   "cat": "t12_experimental",
+   "tier": "high"
+  },
+  {
+   "id": 63,
+   "word": "RESIDUE",
+   "pos": "n",
+   "def": "the substance that remains after evaporation, distillation, filtration or a similar process",
+   "syn": "—",
+   "ant": "filtrate",
+   "ex": "After filtering, the sand left in the filter paper is the residue.",
+   "cloze": "The _____ is the substance that remains after filtration, evaporation or a similar process.",
+   "cat": "t12_experimental",
+   "tier": "high"
+  },
+  {
+   "id": 64,
+   "word": "FILTRATE",
+   "pos": "n",
+   "def": "the liquid or solution that has passed through a filter",
+   "syn": "—",
+   "ant": "residue",
+   "ex": "After filtering sand from water, the clear water that passes through is the filtrate.",
+   "cloze": "The _____ is the liquid that has passed through a filter.",
+   "cat": "t12_experimental",
+   "tier": "high"
+  }
+ ],
+ "categoryLabels": {
+  "t1_states": "1. States of Matter",
+  "t2_atoms": "2. Atoms, Elements & Compounds",
+  "t3_stoich": "3. Stoichiometry",
+  "t4_electro": "4. Electrochemistry",
+  "t5_energetics": "5. Chemical Energetics",
+  "t6_reactions": "6. Chemical Reactions",
+  "t7_acids": "7. Acids, Bases & Salts",
+  "t8_periodic": "8. The Periodic Table",
+  "t9_metals": "9. Metals",
+  "t11_organic": "11. Organic Chemistry",
+  "t12_experimental": "12. Experimental Techniques"
+ },
+ "categoryColors": {
+  "t1_states": "#705600",
+  "t2_atoms": "#856700",
+  "t3_stoich": "#7B5F00",
+  "t4_electro": "#8A6A00",
+  "t5_energetics": "#624B00",
+  "t6_reactions": "#775B00",
+  "t7_acids": "#684F00",
+  "t8_periodic": "#5F4900",
+  "t9_metals": "#7B5F00",
+  "t11_organic": "#745900",
+  "t12_experimental": "#806300"
+ }
+}</script>
+
+<script>
+const DATA = JSON.parse(document.getElementById('vocab-data').textContent);
+const WORDS = DATA.words;
+const CATS = DATA.categoryLabels;
+const CATCOLORS = DATA.categoryColors;
+
+let memoryStore = {};
+function storeGet(key, fallback) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch(e) { return memoryStore[key] !== undefined ? memoryStore[key] : fallback; }
+}
+function storeSet(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); }
+  catch(e) { memoryStore[key] = val; }
+}
+
+let known = storeGet('sat_vocab_known', {});
+let quizStats = storeGet('sat_vocab_quiz_stats', {correct:0, total:0});
+
+document.querySelectorAll('nav button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.panel).classList.add('active');
+    if (btn.dataset.panel === 'progress') renderProgress();
+  });
+});
+
+function populateCategorySelect(sel) {
+  sel.innerHTML = '<option value="all">All Categories</option>';
+  Object.keys(CATS).forEach(catKey => {
+    const opt = document.createElement('option');
+    opt.value = catKey;
+    opt.textContent = CATS[catKey];
+    sel.appendChild(opt);
+  });
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ============ FLASHCARDS ============
+let flashDeck = [...WORDS];
+let flashIndex = 0;
+let flashFlipped = false;
+const flashCatSel = document.getElementById('flash-cat');
+populateCategorySelect(flashCatSel);
+flashCatSel.addEventListener('change', rebuildFlashDeck);
+
+function rebuildFlashDeck() {
+  const cat = flashCatSel.value;
+  flashDeck = cat === 'all' ? [...WORDS] : WORDS.filter(w => w.cat === cat);
+  flashIndex = 0; flashFlipped = false;
+  renderFlashcard();
+}
+document.getElementById('flash-shuffle').addEventListener('click', () => {
+  flashDeck = shuffle(flashDeck); flashIndex = 0; flashFlipped = false; renderFlashcard();
+});
+
+function renderFlashcard() {
+  if (flashDeck.length === 0) {
+    document.getElementById('flashcard').innerHTML = '<p>No words in this category.</p>';
+    return;
+  }
+  const w = flashDeck[flashIndex];
+  const card = document.getElementById('flashcard');
+  card.style.borderTopColor = CATCOLORS[w.cat] || '#705600';
+  const isKnown = !!known[w.id];
+  const speakerBtn = `<button type="button" class="speaker-btn" id="speaker-btn" title="Hear pronunciation" aria-label="Hear pronunciation">&#128266;</button>`;
+  if (!flashFlipped) {
+    card.innerHTML = `
+      <span class="cat-tag" style="background:${CATCOLORS[w.cat]||'#705600'}">${CATS[w.cat]||''}</span>
+      <div class="flash-word-row">
+        <div class="flash-word">${w.word}</div>
+        ${speakerBtn}
+      </div>
+      <div class="flash-pos">${w.pos}</div>
+      <div class="flash-hint">${isKnown ? '\u2713 marked known' : 'Click card to reveal definition &middot; click \u{1F50A} to hear it'}</div>
+    `;
+  } else {
+    card.innerHTML = `
+      <span class="cat-tag" style="background:${CATCOLORS[w.cat]||'#705600'}">${CATS[w.cat]||''}</span>
+      <div class="flash-word-row">
+        <div class="flash-word" style="font-size:22px;">${w.word}</div>
+        ${speakerBtn}
+      </div>
+      <div class="flash-def">${w.def}</div>
+      <div class="flash-extra">
+        <b>Synonym:</b> ${w.syn || '&mdash;'} &nbsp;|&nbsp; <b>Antonym:</b> ${w.ant || '&mdash;'}<br>
+        <em>"${w.ex}"</em>
+      </div>
+    `;
+  }
+  document.getElementById('flash-counter').textContent = `${flashIndex+1} / ${flashDeck.length}`;
+  const btn = document.getElementById('speaker-btn');
+  if (btn) {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      speakWord(w.word, btn);
+    });
+  }
+}
+
+// ---------- pronunciation (Web Speech API, works offline in-browser) ----------
+function speakWord(word, btnEl) {
+  if (!('speechSynthesis' in window)) {
+    alert('Sorry, this browser does not support spoken pronunciation.');
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(word);
+  utter.lang = 'en-US';
+  utter.rate = 0.8;
+  utter.pitch = 1;
+  if (btnEl) {
+    btnEl.classList.add('speaking');
+    utter.onend = () => btnEl.classList.remove('speaking');
+    utter.onerror = () => btnEl.classList.remove('speaking');
+  }
+  window.speechSynthesis.speak(utter);
+}
+
+document.getElementById('flashcard').addEventListener('click', (e) => {
+  if (e.target.closest('.speaker-btn')) return;
+  flashFlipped = !flashFlipped;
+  renderFlashcard();
+});
+document.getElementById('flashcard').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    flashFlipped = !flashFlipped;
+    renderFlashcard();
+  }
+});
+let touchStartX = 0;
+let touchStartY = 0;
+const flashcardEl = document.getElementById('flashcard');
+flashcardEl.addEventListener('touchstart', (e) => {
+  const touch = e.changedTouches[0];
+  touchStartX = touch.clientX;
+  touchStartY = touch.clientY;
+}, {passive:true});
+flashcardEl.addEventListener('touchend', (e) => {
+  const touch = e.changedTouches[0];
+  const dx = touch.clientX - touchStartX;
+  const dy = touch.clientY - touchStartY;
+  if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+    e.preventDefault();
+    document.getElementById(dx < 0 ? 'flash-next' : 'flash-prev').click();
+  }
+}, {passive:false});
+document.addEventListener('keydown', (e) => {
+  if (!document.getElementById('panel-flash').classList.contains('active')) return;
+  if (e.key === 'ArrowRight') document.getElementById('flash-next').click();
+  if (e.key === 'ArrowLeft') document.getElementById('flash-prev').click();
+});
+document.getElementById('flash-next').addEventListener('click', () => {
+  if (!flashDeck.length) return;
+  flashIndex = (flashIndex + 1) % flashDeck.length; flashFlipped = false; renderFlashcard();
+});
+document.getElementById('flash-prev').addEventListener('click', () => {
+  if (!flashDeck.length) return;
+  flashIndex = (flashIndex - 1 + flashDeck.length) % flashDeck.length; flashFlipped = false; renderFlashcard();
+});
+document.getElementById('flash-know').addEventListener('click', () => {
+  const w = flashDeck[flashIndex]; known[w.id] = true; storeSet('sat_vocab_known', known);
+  document.getElementById('flash-next').click();
+});
+document.getElementById('flash-review').addEventListener('click', () => {
+  const w = flashDeck[flashIndex]; delete known[w.id]; storeSet('sat_vocab_known', known);
+  document.getElementById('flash-next').click();
+});
+rebuildFlashDeck();
+
+// ============ SENTENCE COMPLETION QUIZ ============
+let quizPool = [];
+let quizIdx = 0;
+let quizCurrent = null;
+const quizCatSel = document.getElementById('quiz-cat');
+populateCategorySelect(quizCatSel);
+quizCatSel.addEventListener('change', rebuildQuiz);
+document.getElementById('quiz-restart').addEventListener('click', () => {
+  quizStats = {correct:0, total:0}; storeSet('sat_vocab_quiz_stats', quizStats); rebuildQuiz();
+});
+
+function rebuildQuiz() {
+  const cat = quizCatSel.value;
+  quizPool = shuffle(cat === 'all' ? WORDS : WORDS.filter(w => w.cat === cat));
+  quizIdx = 0;
+  updateQuizScore();
+  nextQuizQuestion();
+}
+function updateQuizScore() {
+  document.getElementById('quiz-score').textContent = `Score: ${quizStats.correct} / ${quizStats.total}`;
+}
+
+function answerForm(w) {
+  const parts = w.cloze.split('_____');
+  if (parts.length !== 2 || !w.ex.startsWith(parts[0]) || !w.ex.endsWith(parts[1])) {
+    return w.word.toLowerCase();
+  }
+  return w.ex.slice(parts[0].length, w.ex.length - parts[1].length).trim();
+}
+
+function grammarRole(w) {
+  if (w.pos === 'transition') return 'transition';
+  if (w.pos === 'adj') return 'adj';
+  if (w.pos === 'n') return 'n';
+  if (w.pos === 'v') return 'v';
+  const beforeBlank = w.cloze.split('_____')[0];
+  return /(?:\b(?:a|an|the|this|that|these|those|his|her|its|our|their|my|mere|formal|public)\s+|['’]s\s+)$/i.test(beforeBlank)
+    ? 'n' : 'v';
+}
+
+function pluralize(word) {
+  const irregular = { criterion:'criteria', antithesis:'antitheses', metamorphosis:'metamorphoses' };
+  if (irregular[word]) return irregular[word];
+  if (/[^aeiou]y$/i.test(word)) return word.slice(0, -1) + 'ies';
+  if (/(?:s|x|z|ch|sh)$/i.test(word)) return word + 'es';
+  return word + 's';
+}
+
+function thirdPerson(word) { return pluralize(word); }
+
+function pastTense(word) {
+  if (/e$/i.test(word)) return word + 'd';
+  if (/[^aeiou]y$/i.test(word)) return word.slice(0, -1) + 'ied';
+  if (/c$/i.test(word)) return word + 'ked';
+  const doubled = { rebut:'rebutted', infer:'inferred', extol:'extolled', compel:'compelled', dispel:'dispelled', occur:'occurred' };
+  return doubled[word] || word + 'ed';
+}
+
+function presentParticiple(word) {
+  if (/ie$/i.test(word)) return word.slice(0, -2) + 'ying';
+  if (/e$/i.test(word) && !/(?:ee|ye)$/i.test(word)) return word.slice(0, -1) + 'ing';
+  return word + 'ing';
+}
+
+function inflectLike(candidate, targetWord) {
+  const word = candidate.word.toLowerCase();
+  const target = answerForm(targetWord).toLowerCase();
+  const lemma = targetWord.word.toLowerCase();
+  const role = grammarRole(targetWord);
+  if (role === 'transition' || role === 'adj') return word;
+  if (role === 'n') return target !== lemma && /s$/i.test(target) ? pluralize(word) : word;
+  if (/ing$/i.test(target) && target !== lemma) return presentParticiple(word);
+  if (/(?:ed|ied)$/i.test(target) && target !== lemma) return pastTense(word);
+  if (target !== lemma && /s$/i.test(target)) return thirdPerson(word);
+  return word;
+}
+
+// Curated alternatives prevent transition questions from having two defensible answers.
+const TRANSITION_DISTRACTORS = {
+  228:[234,230,231], 229:[231,240,230], 230:[228,240,231],
+  231:[229,232,233], 232:[231,233,240], 233:[234,230,231],
+  234:[228,232,233], 235:[231,240,230], 236:[230,234,239],
+  237:[228,231,240], 238:[231,230,240], 239:[241,236,231],
+  240:[228,230,236], 241:[234,232,231], 242:[228,232,233],
+  243:[231,230,240], 245:[240,230,231], 246:[236,231,248],
+  247:[231,233,249], 248:[239,231,240], 249:[232,228,231]
+};
+
+const PAIR_EXPLANATIONS = {
+  '4:7': '<b>Bolstered</b> means made the existing hypothesis stronger by adding support. <b>Corroborated</b> would mean that separate evidence independently confirmed the hypothesis. Here, the sentence presents the new results as strengthening the researcher\'s original position, not as independently verifying it.',
+  '4:5': '<b>Bolstered</b> is the more precise choice for evidence that increases confidence in a hypothesis. <b>Buttressed</b> also means supported, but it more often describes deliberately supplying an argument or position with supporting material.',
+  '7:4': '<b>Corroborated</b> means that additional evidence independently confirmed an earlier finding. <b>Bolstered</b> would merely indicate that the finding became stronger or more persuasive, without necessarily being independently confirmed.',
+  '6:7': '<b>Substantiated</b> means supplied enough evidence to establish that a claim is well founded. <b>Corroborated</b> would emphasize confirmation by another piece or source of evidence rather than the broader act of proving the claim.',
+  '7:8': '<b>Corroborated</b> emphasizes confirmation by additional evidence. <b>Validated</b> would more strongly suggest establishing that a method, result, or prediction is sound or legitimate.',
+  '11:12': '<b>Rebutted</b> means answered an accusation or argument with counterarguments. <b>Refuted</b> would mean proving it false; the wording does not necessarily claim that the response conclusively disproved it.',
+  '12:11': '<b>Refuted</b> means demonstrated that the earlier claim was false. <b>Rebutted</b> would only indicate that someone argued against it, which is weaker than the decisive evidential result described here.',
+  '9:10': '<b>Conceded</b> means reluctantly admitted that the opposing argument had merit. <b>Acknowledged</b> can mean simply recognized or noted something and does not convey the same reluctant yielding.',
+  '10:9': '<b>Acknowledged</b> means openly recognized the limitation. <b>Conceded</b> would suggest a reluctant admission made in response to pressure or opposition, a nuance the sentence does not supply.'
+  ,'124:120': '<b>Bombastic</b> describes the speech\'s inflated and pompous language, especially the grand claim that the army was “destined to astonish history.” <b>Succinct</b> concerns expressing an idea clearly in very few words; the passage provides no clue that the speech was notably brief.'
+  ,'124:123': '<b>Bombastic</b> fits the exaggerated, self-important wording and grandiose promise. <b>Eloquent</b> means fluent and persuasive, but speech can be eloquent without being inflated or pompous; the quoted boast specifically signals bombast.'
+  ,'124:128': '<b>Bombastic</b> describes inflated language. <b>Obsequious</b> describes a person who is excessively submissive or eager to please, which does not match the general\'s boastful tone.'
+};
+
+// Natural, passage-level evidence added after auditing each vocabulary category.
+// These clues describe actions, consequences, or contrasts rather than defining the answer.
+const CONTEXT_EXTENSIONS = {
+  0:'; he presented the proposal as a possibility for other scholars to evaluate',
+  1:', stating her position firmly rather than merely suggesting it',
+  2:'; the available facts were too limited to establish that it was true',
+  3:', drawing that conclusion from her expression rather than from a direct statement',
+  4:', making the existing explanation more persuasive than it had been before',
+  5:', adding testimony that supplied the argument with further support',
+  6:' because he supplied no test results or documentation to support it',
+  7:', providing independent confirmation from two additional sources',
+  8:', showing under controlled conditions that the prediction was sound',
+  9:', reluctantly admitting a point made by the other side',
+  10:', openly identifying weaknesses that readers should consider',
+  11:', answering each charge with a specific counterargument',
+  12:', demonstrating that the old explanation could not be correct',
+  13:', continuing to struggle with a complex question that has no simple answer',
+  14:', turning the problem over repeatedly in her mind before responding',
+  15:' because every quarter on the chart is lower than the one before it',
+  16:', publicly campaigning for the policy and defending it against criticism',
+  17:', who repeatedly predicted that it would fail',
+  18:', refusing to accept the theory until the researchers produced convincing evidence',
+  19:'; once that starting assumption failed, the reasoning built on it collapsed',
+  20:'; she expressed it clearly and without qualification',
+  21:' because two clauses appeared to impose conflicting obligations',
+  22:', which sounded impressive but could not be supported by records',
+  23:' and was offered only as a possibility rather than an established conclusion',
+  24:', with several details still subject to negotiation',
+  25:', rejecting every request to reconsider her position',
+  26:', shifting between conflicting answers instead of committing to one account',
+  27:', accepting promises of guaranteed profits without checking the company records',
+  28:'; the genetic match could not reasonably be disputed',
+  29:' because traffic records confirmed that an accident had blocked her route',
+  30:'; security footage showed that he was in another city at the stated time',
+  31:' involving an imaginary city facing a water shortage',
+  32:' before the committee had even decided who would lead it',
+  33:'; measurements from many independent records all show the same long-term trend',
+  34:' because one more weak quarter could leave it unable to repay its loans',
+  35:' even though the passage never establishes that shared assumption',
+  36:', rejecting every allegation directly and without exception',
+  37:' and would transfer authority after voters chose permanent leaders',
+  38:', describing its visual composition as unusually bold and inventive',
+  39:', praising how consistently the players followed the training plan',
+  40:', condemning the long waits, rude staff, and repeated billing errors',
+  41:', dismissing even well-documented successes as mere luck',
+  42:', choosing instead to discuss the experience without belittling the organization',
+  43:' by suggesting, without evidence, that the witness had lied in previous cases',
+  44:' after an investigation found that he had violated the chamber\'s ethics rules',
+  45:' because it expressed disappointment in her choices rather than simple anger',
+  46:', formally recognizing their courage under fire',
+  47:' by exaggerating his position until it appeared ridiculous',
+  48:'; the documents proved that he had been telling the truth',
+  49:', conclusively clearing him of the crime for which he had been convicted',
+  50:' that insulted their intelligence and professional ability',
+  51:', and speakers now generally use it to express contempt',
+  52:', speaking warmly about her life and influence after her death',
+  53:', portraying him as entirely corrupt before the investigation had established the facts',
+  54:', shouting insults rather than calmly disputing the decision',
+  55:', including prizes for directing, acting, and cinematography',
+  56:' because records showed that he had signed the document containing them',
+  57:'; it sounded convincing at first but depended on a misleading assumption',
+  58:' that had been invented rather than gathered through actual surveys',
+  59:'; he secretly made contradictory promises to each side',
+  60:'; he condemned others for conduct in which he had repeatedly engaged',
+  61:'; false claims accumulated quietly until they influenced public opinion',
+  62:', trying to check the screen without anyone noticing',
+  63:' after investigators found that he had no medical training at all',
+  64:' by burying the decline beneath confusing charts and vague accounting terms',
+  65:', pretending not to be upset even as he clenched his fists',
+  66:', although his real purpose was to avoid presenting the unfinished report',
+  67:'; private records revealed debt and repeated losses',
+  68:', exposing the secret plots by which officials arranged the takeover',
+  69:', using the official position as a false identity',
+  70:' after investigators discovered that they had secretly coordinated their prices',
+  71:' involving disguises, forged documents, and a hidden tunnel',
+  72:', hoping the concession would calm them enough to end the dispute',
+  73:' because the false accounts appeared legitimate and profitable',
+  74:', showing neither panic nor visible distress as the doctor explained the risks',
+  75:'; even the emergency announcement produced little visible excitement or anxiety',
+  76:' because he shifted without warning from praise to furious criticism',
+  77:'; colleagues could never predict whether she would be cheerful or hostile',
+  78:', reversing himself for no stated reason or new evidence',
+  79:', insisting that the team could recover and still meet its goals',
+  80:', withdrawing from teammates and speaking gloomily for weeks',
+  81:', greeting visitors with a stern expression and joyless manner',
+  82:', silently considering the difficult choice before her',
+  83:', repeatedly expressing warm and enthusiastic gratitude',
+  84:' in which even simple movement felt slow and effortful',
+  85:', struggling to stay awake or concentrate',
+  86:', driven by intense commitment to complete the project',
+  87:', convinced that voting would make no meaningful difference',
+  88:', losing his temper over even minor mistakes',
+  89:', treating every exchange as a contest he intended to win',
+  90:'; its surface stayed smooth and peaceful while winds battered the hills',
+  91:', rarely offering more than a brief word even when encouraged to speak',
+  92:', cheering, singing, and waving banners with unrestrained excitement',
+  93:', losing hope that any publisher would accept his work',
+  94:', remaining calm while alarms sounded and the aircraft shook',
+  95:', leaning over the counter and loudly threatening the staff',
+  96:', recognizing warning signs that less experienced analysts overlooked',
+  97:', detecting a subtle contradiction hidden in otherwise convincing reasoning',
+  98:', correctly recognizing that the company\'s apparent growth could not last',
+  99:', failing to understand suggestions that were apparent to everyone else',
+  100:'; it relied on slogans and supplied neither evidence nor a concrete proposal',
+  101:', confidently discussing findings that the document did not contain',
+  102:', focusing on a minor technical rule while ignoring the strength of the argument',
+  103:' because its characters repeatedly delivered obvious moral lessons to the reader',
+  104:', drawing easily on specialized knowledge from many eras and regions',
+  105:', displaying intellectual abilities far beyond those expected at that age',
+  106:', recognizing an early detail whose importance becomes clear only at the end',
+  107:'; it repeated the plot but lacked the original\'s energy and distinctive style',
+  108:', presenting each step in a clear order and using an accessible example',
+  109:'; even close friends knew little about the experiences that shaped the work',
+  110:' because it assumed extensive specialist knowledge that most listeners lacked',
+  111:' whose purpose remained unknown even to experts in the field',
+  112:'; neither her face nor her posture revealed what she thought',
+  113:', choosing an affordable workable compromise rather than an ideal but impossible solution',
+  114:', combining ingredients and techniques in a way unique to his own practice',
+  115:' because the promise of effortless wealth should have prompted suspicion',
+  134:', repeating his apology several times and at considerable length',
+  135:', filling several notebooks with detailed observations and quotations',
+  136:', constantly seeking new books and finishing them at an exceptional rate',
+  137:', which no amount of reading or experimentation seemed able to satisfy',
+  138:'; bribery and favoritism occurred openly throughout the government',
+  139:'; residents, officials, and shopkeepers all sensed that something was wrong',
+  140:', appearing in homes, workplaces, schools, and nearly every public space',
+  141:', where transmission continues regularly within the local population',
+  142:'; every schedule and design decision was subordinate to protecting workers',
+  143:', complete with vinyl booths, handwritten specials, and a glowing roadside sign',
+  144:' because they repeated information without advancing the story',
+  145:' because the scenes added shock but contributed nothing to the plot or themes',
+  146:' that was several times higher than the usual rate in the area',
+  147:'; fixing the vehicle would have cost more than replacing it',
+  148:'; even a barely visible quantity produces a measurable effect',
+  149:'; statistical estimates placed the chance at less than one in a billion',
+  150:', whose record and strategic skill had intimidated nearly every previous challenger',
+  151:', producing books steadily across several decades',
+  152:' and too small to influence which option customers selected',
+  153:', rising enough to fund a major expansion and hundreds of new positions',
+  154:', prompting regulators to introduce changes that had previously seemed unlikely',
+  155:', setting off the chain of mobilizations and declarations that followed',
+  156:', causing employees across several departments to feel angry and betrayed',
+  157:', transforming their discouragement into determined action',
+  158:', organizing food, boats, and temporary shelters within hours',
+  159:', changing from an industrial center into a community of studios and technology firms',
+  160:' as news coverage declined and fewer spectators attended',
+  161:' because tissue weakens when it is not regularly used',
+  162:', multiplying so rapidly that platforms struggled to identify them',
+  163:', shrinking with each rent payment and grocery bill',
+  164:', reducing the sound to a faint murmur inside the room',
+  165:', adding more water to rivers that were already overflowing',
+  166:', helping crops survive despite months of low rainfall',
+  167:', reducing her pain and allowing her to rest comfortably',
+  168:'; the winds weakened, the rain slowed, and the clouds began to break',
+  169:', gradually exposing rooftops, sidewalks, and mud-covered roads',
+  170:', seizing authority that legally belonged to the reigning monarch',
+  171:', replacing the older technology as prices fell and image quality improved',
+  172:' by preserving the very conditions that kept families from advancing',
+  173:'; the final experiment brought the long investigation to its decisive result',
+  174:'; the finding required researchers to replace the field\'s prevailing model',
+  175:', presenting the two obligations as sharply divided and difficult to reconcile',
+  176:', placing a glass tower beside a centuries-old stone building to emphasize their contrast',
+  177:'; her steady patience was the complete opposite of his explosive anger',
+  178:' because subtle differences in tone and implication could not be reproduced exactly',
+  179:', showing that earnings at the top had risen while those at the bottom remained stagnant',
+  180:'; advances in touchscreens, batteries, processors, and wireless networks came together',
+  181:'; after beginning with similar assumptions, they arrive at incompatible conclusions',
+  182:', from finances and staffing to environmental practices and customer service',
+  183:', limiting the allowed conditions so that other variables would not distort the results',
+  184:'; applicants without the required background were not considered',
+  185:' because its findings could change vaccination and screening policies',
+  186:' that later judges could use when deciding comparable cases',
+  187:' because the modern device could not have existed in the historical setting',
+  188:'; having more options appears helpful yet often makes decisions less satisfying',
+  189:'; participants who slept longer also performed better on recall tests',
+  190:', a starting principle the writer accepts without attempting to prove it',
+  191:' by abandoning the expected chronological plot and reliable narrator',
+  192:', flattering her extravagantly and agreeing with every opinion in hopes of making a sale',
+  193:'; fear kept him silent even when he knew the proposal would harm the team',
+  194:', resisting repeated instructions, meetings, and reasonable compromises',
+  195:'; neither party would modify even its least important demand',
+  196:', continuing despite isolation, extreme heat, and the absence of emergency assistance',
+  197:' because the route was dangerous and no climber had attempted it without a partner',
+  198:', challenging the recognized expert with remarkable boldness',
+  199:'; convinced that he could not fail, he dismissed accurate reports of danger',
+  200:', celebrating respectfully and directing attention to her opponent\'s skill',
+  201:', choosing compassion over collecting money that was legally owed',
+  202:', directing private wealth toward projects intended to benefit the public',
+  203:', accepting pain and risk without expecting any benefit for herself',
+  204:', expressing distrust of people and choosing complete isolation',
+  205:'; repeated corruption had convinced them that every public promise concealed selfish motives',
+  206:' after years of reviewing similar work had dulled his enthusiasm',
+  207:' when the institutions they admired failed to match their ideals',
+  208:', preferring predictable routines and avoiding novelty or excitement',
+  209:', making no effort to conceal his face despite the witnesses and cameras',
+  210:'; he accepted responsibility, expressed genuine remorse, and asked how to repair the harm',
+  211:'; he neither apologized nor showed regret for the damage he had caused',
+  212:'; both leaders exchanged bitter accusations and refused even a formal farewell',
+  213:' as the speakers abandoned policy arguments for hateful personal attacks',
+  214:', emphasizing shared interests and inviting opponents to resume negotiations',
+  215:', hoping the refund and apology would reduce her anger',
+  216:', providing evidence that eased their worries about safety and cost',
+  217:'; protesters regarded the concessions as inadequate and remained angry',
+  218:' by lowering his voice, separating the participants, and identifying a compromise',
+  219:', hear evidence from both sides, and issue a binding decision',
+  220:', increasing her resentment rather than persuading her to cooperate',
+  221:' by turning frustration into immediate violent action',
+  222:', restoring order before demonstrations spread to other neighborhoods',
+  223:', bringing the flames under control before they reached nearby homes',
+  224:', consistently seeking peaceful agreement among groups with competing beliefs',
+  225:', threatening military action and boasting about the nation\'s weapons',
+  226:', temporarily stopping the fighting so families could observe the holiday safely',
+  227:'; they disagree about whether satisfying the aggressor prevented immediate conflict or encouraged further demands',
+  244:'; in each case, a central mechanism circulates material through a larger system'
+};
+
+function comparisonExplanation(correct, selected) {
+  if (correct.id === selected.id) {
+    return `The sentence describes something that means <b>${correct.def}</b>. <b>${answerForm(correct)}</b> expresses that idea most precisely.`;
+  }
+  const specific = PAIR_EXPLANATIONS[`${correct.id}:${selected.id}`];
+  if (specific) return specific;
+  const correctForm = answerForm(correct);
+  const selectedForm = inflectLike(selected, correct);
+  return `<b>${correctForm}</b> means “${correct.def}.” By contrast, <b>${selectedForm}</b> means “${selected.def}.” The completed sentence calls for the first meaning, so <b>${correctForm}</b> is more logical and precise.`;
+}
+
+function explainEveryChoice(options, correct) {
+  const letters = ['A', 'B', 'C', 'D'];
+  return options.map((choice, index) => {
+    const form = inflectLike(choice, correct);
+    const badge = choice.id === correct.id ? '<span class="answer-badge">Correct</span>' : '';
+    return `<div class="choice-meaning"><b>(${letters[index]}) ${form}</b>${badge}<br>${choice.def}</div>`;
+  }).join('');
+}
+
+function quizPassage(w) {
+  const extension = CONTEXT_EXTENSIONS[w.id];
+  if (!extension) return w.cloze;
+  return w.cloze.replace(/[.!?]$/, '') + extension + '.';
+}
+
+let quizAnswered = false;
+document.getElementById('quiz-next').addEventListener('click', () => {
+  if (!quizAnswered) return;
+  quizIdx++;
+  nextQuizQuestion();
+});
+
+function nextQuizQuestion() {
+  if (quizPool.length < 4) {
+    document.getElementById('quiz-prompt').textContent = 'Not enough words in this category for a quiz (need at least 4). Try "All Categories."';
+    document.getElementById('quiz-choices').innerHTML = '';
+    return;
+  }
+  if (quizIdx >= quizPool.length) quizIdx = 0;
+  quizCurrent = quizPool[quizIdx];
+  quizAnswered = false;
+  const role = grammarRole(quizCurrent);
+  let sameCat = WORDS.filter(w => w.cat === quizCurrent.cat && w.id !== quizCurrent.id && grammarRole(w) === role);
+  let sameRole = WORDS.filter(w => w.id !== quizCurrent.id && grammarRole(w) === role);
+  let pool = sameCat.length >= 3 ? sameCat : sameRole;
+  const curatedIds = TRANSITION_DISTRACTORS[quizCurrent.id];
+  const distractors = curatedIds
+    ? curatedIds.map(id => WORDS.find(w => w.id === id)).filter(Boolean)
+    : shuffle(pool).slice(0, 3);
+  const options = shuffle([quizCurrent, ...distractors]);
+  const passage = quizPassage(quizCurrent).replace('_____', '<span class="blank">_____</span>');
+  document.getElementById('quiz-prompt').innerHTML = `<p class="quiz-passage">${passage}</p><span class="quiz-stem">Which choice completes the text with the most logical and precise word or phrase?</span>`;
+  const choicesDiv = document.getElementById('quiz-choices');
+  choicesDiv.innerHTML = '';
+  document.getElementById('quiz-explain').style.display = 'none';
+  document.getElementById('quiz-next').classList.remove('visible');
+  const letters = ['(A)', '(B)', '(C)', '(D)'];
+  options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = `${letters[i]} ${inflectLike(opt, quizCurrent)}`;
+    btn.addEventListener('click', () => handleQuizAnswer(btn, opt, options, choicesDiv));
+    choicesDiv.appendChild(btn);
+  });
+}
+
+function handleQuizAnswer(btn, opt, options, choicesDiv) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  const isCorrect = opt.id === quizCurrent.id;
+  quizStats.total++;
+  if (isCorrect) quizStats.correct++;
+  storeSet('sat_vocab_quiz_stats', quizStats);
+  updateQuizScore();
+  [...choicesDiv.children].forEach(child => child.style.pointerEvents = 'none');
+  btn.classList.add(isCorrect ? 'correct' : 'wrong');
+  if (!isCorrect) {
+    [...choicesDiv.children].forEach((child, i) => {
+      if (options[i].id === quizCurrent.id) child.classList.add('correct');
+    });
+  }
+  const explain = document.getElementById('quiz-explain');
+  explain.style.display = 'block';
+  const correctForm = answerForm(quizCurrent);
+  const selectedForm = inflectLike(opt, quizCurrent);
+  const comparisonHeading = isCorrect ? 'Why it fits' : `Why “${correctForm},” not “${selectedForm}”`;
+  const completedPassage = quizPassage(quizCurrent).replace('_____', correctForm);
+  explain.innerHTML = `<b>Correct answer: ${correctForm}</b><br><b>Meaning:</b> ${quizCurrent.def}<br><br><b>${comparisonHeading}:</b> ${comparisonExplanation(quizCurrent, opt)}<br><br><b>Completed text:</b> <em>“${completedPassage}”</em><br><br><b>Meaning of every choice:</b><div class="choice-meanings">${explainEveryChoice(options, quizCurrent)}</div>`;
+  document.getElementById('quiz-next').classList.add('visible');
+  document.getElementById('quiz-next').focus();
+}
+rebuildQuiz();
+
+// ============ PROGRESS ============
+function renderProgress() {
+  const knownCount = Object.keys(known).length;
+  const pct = Math.round((knownCount / WORDS.length) * 100);
+  document.getElementById('progress-known-text').textContent = `You've marked ${knownCount} of ${WORDS.length} words as known (${pct}%).`;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-quiz-text').textContent = quizStats.total > 0
+    ? `${quizStats.correct} correct out of ${quizStats.total} sentence-completion questions (${Math.round(100*quizStats.correct/quizStats.total)}%).`
+    : 'No quiz questions answered yet.';
+}
+document.getElementById('progress-reset').addEventListener('click', () => {
+  if (confirm('Reset all flashcard and quiz progress?')) {
+    known = {}; quizStats = {correct:0,total:0};
+    storeSet('sat_vocab_known', known);
+    storeSet('sat_vocab_quiz_stats', quizStats);
+    renderProgress();
+  }
+});
+</script>
+</body>
+</html>
